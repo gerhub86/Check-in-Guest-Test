@@ -26,7 +26,6 @@
     overflow: hidden;
   }
 
-  /* ── LOADING SCREEN ── */
   #loader {
     position: fixed; inset: 0;
     display: flex; flex-direction: column;
@@ -71,7 +70,6 @@
     color: var(--muted);
   }
 
-  /* ── ERROR SCREEN ── */
   #error-screen {
     display: none;
     position: fixed; inset: 0;
@@ -89,7 +87,6 @@
   }
   #error-screen p { color: var(--muted); font-size: 0.9rem; line-height: 1.8; }
 
-  /* ── WELCOME OVERLAY ── */
   #welcome {
     position: fixed; inset: 0;
     display: flex; flex-direction: column;
@@ -111,7 +108,6 @@
     margin-bottom: 1.5rem;
     opacity: 0;
     transform: translateY(10px);
-    animation: none;
   }
   .welcome-name {
     font-family: 'Cormorant Garamond', serif;
@@ -151,7 +147,6 @@
   .anim-3 { animation: expandLine 0.8s ease forwards 1.2s; }
   .anim-4 { animation: slideUp 0.8s ease forwards 1.6s; }
 
-  /* ── VIDEO SCREEN ── */
   #video-screen {
     position: fixed; inset: 0;
     background: #000;
@@ -162,12 +157,12 @@
   }
   #video-screen.visible { opacity: 1; pointer-events: auto; }
 
-  video {
-    width: 100%; height: 100%;
-    object-fit: cover;
+  #player {
+    width: 100%;
+    height: 100%;
+    border: none;
   }
 
-  /* ── CORNER DECORATION ── */
   .corner {
     position: fixed;
     width: 40px; height: 40px;
@@ -184,13 +179,11 @@
 </head>
 <body>
 
-<!-- Corner decorations -->
 <div class="corner corner-tl"></div>
 <div class="corner corner-tr"></div>
 <div class="corner corner-bl"></div>
 <div class="corner corner-br"></div>
 
-<!-- Loading screen -->
 <div id="loader">
   <div class="logo-ring">
     <span class="logo-inner">&#x2665;</span>
@@ -198,13 +191,11 @@
   <p id="loader-text">Loading&hellip;</p>
 </div>
 
-<!-- Error screen -->
 <div id="error-screen">
   <h2>Guest Not Found</h2>
   <p>This QR code doesn't match any guest in our list.<br>Please check with the event staff.</p>
 </div>
 
-<!-- Welcome overlay -->
 <div id="welcome">
   <p class="welcome-line anim-1">You are warmly welcomed</p>
   <h1 class="welcome-name anim-2" id="guest-name">Guest</h1>
@@ -212,32 +203,18 @@
   <p class="welcome-sub anim-4" id="event-subtitle">We are delighted to have you here</p>
 </div>
 
-<!-- Video player -->
 <div id="video-screen">
-  <iframe id="player" allow="autoplay" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>
+  <iframe
+    id="player"
+    allow="autoplay; fullscreen"
+    allowfullscreen
+  ></iframe>
 </div>
 
 <script>
-// ─────────────────────────────────────────────
-// CONFIGURATION — Edit this section
-// ─────────────────────────────────────────────
-
 const CONFIG = {
-  // How long to show the welcome screen before the video plays (milliseconds)
   welcomeDuration: 4000,
-
-  // Your event subtitle shown on welcome screen
   eventSubtitle: "We are delighted to have you here",
-
-  // ── GUEST DATA ──
-  // Format: "guest_id": { name: "Display Name", video: "GOOGLE_DRIVE_FILE_ID" }
-  //
-  // To get a Google Drive File ID from a share link:
-  // Share link: https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ/view
-  // File ID is:                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  //
-  // Make sure the file is shared as "Anyone with the link can view"
-
   guests: {
     "smith-001": {
       name: "The Smith Family",
@@ -251,21 +228,15 @@ const CONFIG = {
       name: "Maria Garcia",
       video: "1pmVthC3rYBAl0LWX7yetRb1kmjF1y1RJ"
     }
-    // Add more guests here following the same pattern
   }
 };
-
-// ─────────────────────────────────────────────
-// APP LOGIC — No need to edit below this line
-// ─────────────────────────────────────────────
 
 function getGuestId() {
   const params = new URLSearchParams(window.location.search);
   return params.get('id') || params.get('guest') || params.get('g');
 }
 
-function getDriveStreamUrl(fileId) {
-  // Uses Google Drive's direct streaming URL
+function getDriveEmbedUrl(fileId) {
   return `https://drive.google.com/file/d/${fileId}/preview`;
 }
 
@@ -282,39 +253,23 @@ function showWelcomeThenPlay(guest) {
   const videoScreen = document.getElementById('video-screen');
   const player = document.getElementById('player');
 
-  // Set guest name and subtitle
   document.getElementById('guest-name').textContent = guest.name;
   document.getElementById('event-subtitle').textContent = CONFIG.eventSubtitle;
 
-  // Set up video source
-  player.src = getDriveStreamUrl(guest.video);
-  player.load();
+  player.src = getDriveEmbedUrl(guest.video);
 
-  // Fade out loader, show welcome
   loader.classList.add('fade-out');
   setTimeout(() => {
     welcome.classList.add('visible');
   }, 800);
 
-  // After welcomeDuration, transition to video
   setTimeout(() => {
     welcome.classList.add('hidden');
     videoScreen.classList.add('visible');
-    player.play().catch(err => {
-      console.warn('Autoplay blocked. Tap to play.', err);
-      // Add tap-to-play fallback
-      videoScreen.addEventListener('click', () => player.play(), { once: true });
-      const hint = document.createElement('div');
-      hint.textContent = 'Tap to play';
-      hint.style.cssText = 'position:fixed;bottom:40px;left:50%;transform:translateX(-50%);font-size:0.8rem;letter-spacing:0.2em;text-transform:uppercase;color:rgba(201,169,110,0.7);z-index:20;';
-      document.body.appendChild(hint);
-    });
   }, CONFIG.welcomeDuration);
 }
 
-// ── INIT ──
 const guestId = getGuestId();
-
 if (!guestId) {
   showError();
 } else {
